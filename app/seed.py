@@ -3,7 +3,9 @@ os.environ["PYTHONUTF8"] = "1"
 
 from faker import Faker
 import random
+
 from app.db import get_connection
+
 
 fake = Faker()
 
@@ -43,7 +45,13 @@ for _ in range(5):
 cur.execute("SELECT id FROM teachers")
 teacher_ids = [row[0] for row in cur.fetchall()]
 
-subjects_list = ["Algebra", "Databases", "Algorithms", "Physics I", "History"]
+subjects_list = [
+    "Algebra",
+    "Databases",
+    "Algorithms",
+    "Physics I",
+    "History"
+]
 
 for subject in subjects_list:
     cur.execute("""
@@ -55,7 +63,7 @@ for subject in subjects_list:
     ))
 
 
-# 4. GET REAL IDS 
+# 4. GET REAL IDS
 
 cur.execute("SELECT id FROM students")
 student_ids = [row[0] for row in cur.fetchall()]
@@ -63,32 +71,34 @@ student_ids = [row[0] for row in cur.fetchall()]
 cur.execute("SELECT id FROM subjects")
 subject_ids = [row[0] for row in cur.fetchall()]
 
-cur.execute("SELECT id FROM exams")
-exam_ids = [row[0] for row in cur.fetchall()]
 
-
-# 5. ENROLLMENTS 
+# 5. ENROLLMENTS
 
 for student_id in student_ids:
+
     sample_subjects = random.sample(subject_ids, 3)
 
     for subject_id in sample_subjects:
         cur.execute("""
             INSERT INTO enrollments (student_id, subject_id)
             VALUES (%s, %s)
-        """, (student_id, subject_id))
+        """, (
+            student_id,
+            subject_id
+        ))
 
 
 # 6. EXAMS
 
 for subject_id in subject_ids:
+
     for i in range(2):
         cur.execute("""
             INSERT INTO exams (subject_id, title, exam_date)
             VALUES (%s, %s, %s)
         """, (
             subject_id,
-            f"Exam {i+1}",
+            f"Exam {i + 1}",
             fake.date_this_year()
         ))
 
@@ -99,6 +109,7 @@ cur.execute("SELECT id FROM exams")
 exam_ids = [row[0] for row in cur.fetchall()]
 
 for student_id in student_ids:
+
     for exam_id in exam_ids:
         cur.execute("""
             INSERT INTO grades (student_id, exam_id, grade)
@@ -113,6 +124,7 @@ for student_id in student_ids:
 # COMMIT + CLOSE
 
 conn.commit()
+
 cur.close()
 conn.close()
 
