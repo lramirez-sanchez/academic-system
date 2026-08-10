@@ -1,6 +1,8 @@
 import os
+
 import psycopg
 from dotenv import load_dotenv
+
 
 load_dotenv()
 
@@ -13,3 +15,7 @@ def get_connection():
         host=os.getenv("DB_HOST"),
         port=os.getenv("DB_PORT")
     )
+
+
+def get_cursor(conn):
+    return conn.cursor(row_factory=psycopg.rows.dict_row)

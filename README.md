@@ -1,72 +1,50 @@
-# 🎓 Academic System – SQL & PostgreSQL Project
+# 🎓 Academic System
 
-A relational database system designed to simulate an academic environment.  
-Built with PostgreSQL and Python, focusing on database design, SQL queries, and data analysis.
+A backend system that simulates an academic environment using a relational database, REST API, and SQL-based analytics.
+
+The project was built to practice database design, SQL querying, backend development, API design, data validation, and automated testing.
 
 ---
 
 ## 📌 Project Overview
 
-This project models a real academic system including:
+Academic System models a university environment where students, teachers, subjects, exams, enrollments, and grades are connected through a relational database.
 
-- Students
-- Teachers
-- Subjects
-- Enrollments (many-to-many relationships)
-- Exams
-- Grades
+The system exposes this data through a REST API built with FastAPI and provides several analytical endpoints based on SQL queries.
 
-It allows advanced SQL analysis such as student ranking, subject difficulty, and performance evaluation.
+The main goal of the project is to combine:
 
----
-
-## 🧱 Database Schema
-
-The system follows a fully relational model:
-
-- Students ↔ Subjects (many-to-many via enrollments)
-- Teachers → Subjects (one-to-many)
-- Subjects → Exams (one-to-many)
-- Exams → Grades (one-to-many)
+- Relational database design
+- SQL analysis
+- Python backend development
+- REST API development
+- Data validation
+- Automated testing
 
 ---
 
-## ⚙️ Technologies Used
+## 🏗️ Architecture
 
-- PostgreSQL
-- Python 3
-- psycopg (PostgreSQL driver)
-- Faker (data generation)
-- SQL (advanced queries)
+The project follows a simple layered structure:
 
----
-
-## 🚀 Features
-
-### ✔ Database Design
-Normalized relational schema with foreign keys and constraints.
-
-### ✔ Data Seeding
-Automatic population of the database using Python + Faker.
-
-### ✔ SQL Analysis
-Advanced queries including:
-
-- Student average grades
-- Top 5 students ranking
-- Subject difficulty analysis
-- Teacher performance evaluation
-- Failed students tracking
-
----
-
-## 📊 Example Queries
-
-```sql
--- Top students
-SELECT s.name, AVG(g.grade) AS average
-FROM students s
-JOIN grades g ON s.id = g.student_id
-GROUP BY s.name
-ORDER BY average DESC
-LIMIT 5;
+```text
+Client
+   │
+   ▼
+FastAPI
+   │
+   ├── API endpoints
+   ├── Pydantic models
+   │
+   ▼
+SQL queries
+   │
+   ▼
+PostgreSQL
+   │
+   ├── Students
+   ├── Teachers
+   ├── Subjects
+   ├── Enrollments
+   ├── Exams
+   └── Grades

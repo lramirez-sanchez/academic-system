@@ -1,7 +1,37 @@
 from fastapi import FastAPI, HTTPException
-from app.db import get_connection
-from app.models import Student, Subject, Teacher, Enrollment, Grade, StudentAverage, SubjectDifficulty, FailedStudent, SubjectPerformance, TopStudentBySubject, StudentPerformance
 import psycopg
+
+from app.db import get_connection, get_cursor
+from app.models import (
+    Student,
+    Subject,
+    Teacher,
+    Enrollment,
+    Grade,
+    StudentAverage,
+    SubjectDifficulty,
+    FailedStudent,
+    SubjectPerformance,
+    TopStudentBySubject,
+    StudentPerformance,
+)
+from app.queries import (
+    GET_STUDENTS,
+    GET_STUDENT,
+    GET_SUBJECTS,
+    GET_SUBJECT,
+    GET_TEACHERS,
+    GET_TEACHER,
+    GET_ENROLLMENTS,
+    GET_GRADES,
+    GET_TOP_STUDENTS,
+    GET_DIFFICULT_SUBJECTS,
+    GET_FAILED_STUDENTS,
+    GET_SUBJECT_PERFORMANCE,
+    GET_TOP_STUDENTS_BY_SUBJECT,
+    GET_STUDENT_PERFORMANCE,
+)
+
 
 app = FastAPI()
 
@@ -14,188 +44,9 @@ def root():
 @app.get("/students", response_model=list[Student])
 def get_students():
     conn = get_connection()
-    cur = conn.cursor()
+    cur = get_cursor(conn)
 
-    cur.execute("""
-        SELECT id, name, email, birth_date
-        FROM students
-        ORDER BY id
-    """)
-
-    rows = cur.fetchall()
-
-    students = [
-        {
-            "id": row[0],
-            "name": row[1],
-            "email": row[2],
-            "birth_date": row[3]
-        }
-        for row in rows
-    ]
-
-    cur.close()
-    conn.close()
-
-    return students
-
-@app.get("/students/{student_id}", response_model=Student)
-def get_student(student_id: int):
-    conn = get_connection()
-    cur = conn.cursor(row_factory=psycopg.rows.dict_row)
-
-    cur.execute("""
-        SELECT id, name, email, birth_date
-        FROM students
-        WHERE id = %s
-    """, (student_id,))
-
-    student = cur.fetchone()
-
-    if student is None:
-        raise HTTPException(status_code=404, detail="Student not found")
-
-    cur.close()
-    conn.close()
-    return student
-
-@app.get("/subjects", response_model=list[Subject])
-def get_subjects():
-    conn = get_connection()
-    cur = conn.cursor(row_factory=psycopg.rows.dict_row)
-
-    cur.execute("""
-        SELECT id, name, teacher_id
-        FROM subjects
-        ORDER BY id
-    """)
-
-    subjects = cur.fetchall()
-
-    cur.close()
-    conn.close()
-
-    return subjects
-
-@app.get("/subjects/{subject_id}", response_model=Subject)
-def get_subject(subject_id: int):
-    conn = get_connection()
-    cur = conn.cursor(row_factory=psycopg.rows.dict_row)
-
-    cur.execute("""
-        SELECT id, name, teacher_id
-        FROM subjects
-        WHERE id = %s
-    """, (subject_id,))
-
-    subject = cur.fetchone()
-
-    if subject is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Subject not found"
-        )
-
-    cur.close()
-    conn.close()
-
-    return subject
-
-
-@app.get("/teachers", response_model=list[Teacher])
-def get_teachers():
-    conn = get_connection()
-    cur = conn.cursor(row_factory=psycopg.rows.dict_row)
-
-    cur.execute("""
-        SELECT id, name, department
-        FROM teachers
-        ORDER BY id
-    """)
-
-    teachers = cur.fetchall()
-
-    cur.close()
-    conn.close()
-
-    return teachers
-
-@app.get("/teachers/{teacher_id}", response_model=Teacher)
-def get_teacher(teacher_id: int):
-    conn = get_connection()
-    cur = conn.cursor(row_factory=psycopg.rows.dict_row)
-
-    cur.execute("""
-        SELECT id, name, department
-        FROM teachers
-        WHERE id = %s
-    """, (teacher_id,))
-
-    teacher = cur.fetchone()
-
-    if teacher is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Teacher not found"
-        )
-
-    cur.close()
-    conn.close()
-
-    return teacher
-
-@app.get("/enrollments", response_model=list[Enrollment])
-def get_enrollments():
-    conn = get_connection()
-    cur = conn.cursor(row_factory=psycopg.rows.dict_row)
-
-    cur.execute("""
-        SELECT student_id, subject_id
-        FROM enrollments
-        ORDER BY student_id, subject_id
-    """)
-
-    enrollments = cur.fetchall()
-
-    cur.close()
-    conn.close()
-
-    return enrollments
-
-@app.get("/grades", response_model=list[Grade])
-def get_grades():
-    conn = get_connection()
-    cur = conn.cursor(row_factory=psycopg.rows.dict_row)
-
-    cur.execute("""
-        SELECT student_id, exam_id, grade
-        FROM grades
-        ORDER BY student_id, exam_id
-    """)
-
-    grades = cur.fetchall()
-
-    cur.close()
-    conn.close()
-
-    return grades
-
-@app.get("/analytics/top-students", response_model=list[StudentAverage])
-def get_top_students():
-    conn = get_connection()
-    cur = conn.cursor(row_factory=psycopg.rows.dict_row)
-
-    cur.execute("""
-        SELECT
-            students.name,
-            ROUND(AVG(grades.grade), 2) AS average_grade
-        FROM students
-        JOIN grades ON students.id = grades.student_id
-        GROUP BY students.id, students.name
-        ORDER BY average_grade DESC
-        LIMIT 5
-    """)
-
+    cur.execute(GET_STUDENTS)
     students = cur.fetchall()
 
     cur.close()
@@ -203,22 +54,33 @@ def get_top_students():
 
     return students
 
-@app.get("/analytics/difficult-subjects", response_model=list[SubjectDifficulty])
-def get_difficult_subjects():
+
+@app.get("/students/{student_id}", response_model=Student)
+def get_student(student_id: int):
     conn = get_connection()
-    cur = conn.cursor(row_factory=psycopg.rows.dict_row)
+    cur = get_cursor(conn)
 
-    cur.execute("""
-        SELECT
-            subjects.name,
-            ROUND(AVG(grades.grade), 2) AS average_grade
-        FROM subjects
-        JOIN exams ON subjects.id = exams.subject_id
-        JOIN grades ON exams.id = grades.exam_id
-        GROUP BY subjects.id, subjects.name
-        ORDER BY average_grade ASC
-    """)
+    cur.execute(GET_STUDENT, (student_id,))
+    student = cur.fetchone()
 
+    cur.close()
+    conn.close()
+
+    if student is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Student not found"
+        )
+
+    return student
+
+
+@app.get("/subjects", response_model=list[Subject])
+def get_subjects():
+    conn = get_connection()
+    cur = get_cursor(conn)
+
+    cur.execute(GET_SUBJECTS)
     subjects = cur.fetchall()
 
     cur.close()
@@ -226,23 +88,132 @@ def get_difficult_subjects():
 
     return subjects
 
-@app.get("/analytics/failed-students", response_model=list[FailedStudent])
+
+@app.get("/subjects/{subject_id}", response_model=Subject)
+def get_subject(subject_id: int):
+    conn = get_connection()
+    cur = get_cursor(conn)
+
+    cur.execute(GET_SUBJECT, (subject_id,))
+    subject = cur.fetchone()
+
+    cur.close()
+    conn.close()
+
+    if subject is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Subject not found"
+        )
+
+    return subject
+
+
+@app.get("/teachers", response_model=list[Teacher])
+def get_teachers():
+    conn = get_connection()
+    cur = get_cursor(conn)
+
+    cur.execute(GET_TEACHERS)
+    teachers = cur.fetchall()
+
+    cur.close()
+    conn.close()
+
+    return teachers
+
+
+@app.get("/teachers/{teacher_id}", response_model=Teacher)
+def get_teacher(teacher_id: int):
+    conn = get_connection()
+    cur = get_cursor(conn)
+
+    cur.execute(GET_TEACHER, (teacher_id,))
+    teacher = cur.fetchone()
+
+    cur.close()
+    conn.close()
+
+    if teacher is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Teacher not found"
+        )
+
+    return teacher
+
+
+@app.get("/enrollments", response_model=list[Enrollment])
+def get_enrollments():
+    conn = get_connection()
+    cur = get_cursor(conn)
+
+    cur.execute(GET_ENROLLMENTS)
+    enrollments = cur.fetchall()
+
+    cur.close()
+    conn.close()
+
+    return enrollments
+
+
+@app.get("/grades", response_model=list[Grade])
+def get_grades():
+    conn = get_connection()
+    cur = get_cursor(conn)
+
+    cur.execute(GET_GRADES)
+    grades = cur.fetchall()
+
+    cur.close()
+    conn.close()
+
+    return grades
+
+
+@app.get(
+    "/analytics/top-students",
+    response_model=list[StudentAverage]
+)
+def get_top_students():
+    conn = get_connection()
+    cur = get_cursor(conn)
+
+    cur.execute(GET_TOP_STUDENTS)
+    students = cur.fetchall()
+
+    cur.close()
+    conn.close()
+
+    return students
+
+
+@app.get(
+    "/analytics/difficult-subjects",
+    response_model=list[SubjectDifficulty]
+)
+def get_difficult_subjects():
+    conn = get_connection()
+    cur = get_cursor(conn)
+
+    cur.execute(GET_DIFFICULT_SUBJECTS)
+    subjects = cur.fetchall()
+
+    cur.close()
+    conn.close()
+
+    return subjects
+
+
+@app.get(
+    "/analytics/failed-students",
+    response_model=list[FailedStudent]
+)
 def get_failed_students():
     conn = get_connection()
-    cur = conn.cursor(row_factory=psycopg.rows.dict_row)
+    cur = get_cursor(conn)
 
-    cur.execute("""
-        SELECT
-            students.name,
-            COUNT(grades.id) AS failed_exams
-        FROM students
-        JOIN grades ON students.id = grades.student_id
-        WHERE grades.grade < 5
-        GROUP BY students.id, students.name
-        HAVING COUNT(grades.id) > 0
-        ORDER BY failed_exams DESC
-    """)
-
+    cur.execute(GET_FAILED_STUDENTS)
     students = cur.fetchall()
 
     cur.close()
@@ -257,20 +228,9 @@ def get_failed_students():
 )
 def get_subject_performance():
     conn = get_connection()
-    cur = conn.cursor(row_factory=psycopg.rows.dict_row)
+    cur = get_cursor(conn)
 
-    cur.execute("""
-        SELECT
-            subjects.name,
-            COUNT(grades.id) AS exam_count,
-            ROUND(AVG(grades.grade), 2) AS average_grade
-        FROM subjects
-        JOIN exams ON subjects.id = exams.subject_id
-        JOIN grades ON exams.id = grades.exam_id
-        GROUP BY subjects.id, subjects.name
-        ORDER BY average_grade DESC
-    """)
-
+    cur.execute(GET_SUBJECT_PERFORMANCE)
     subjects = cur.fetchall()
 
     cur.close()
@@ -285,49 +245,9 @@ def get_subject_performance():
 )
 def get_top_students_by_subject():
     conn = get_connection()
-    cur = conn.cursor(row_factory=psycopg.rows.dict_row)
+    cur = get_cursor(conn)
 
-    cur.execute("""
-        WITH student_subject_averages AS (
-            SELECT
-                subjects.id AS subject_id,
-                subjects.name AS subject,
-                students.id AS student_id,
-                students.name AS student,
-                AVG(grades.grade) AS average_grade
-            FROM students
-            JOIN grades
-                ON students.id = grades.student_id
-            JOIN exams
-                ON grades.exam_id = exams.id
-            JOIN subjects
-                ON exams.subject_id = subjects.id
-            GROUP BY
-                subjects.id,
-                subjects.name,
-                students.id,
-                students.name
-        ),
-        ranked_students AS (
-            SELECT
-                subject,
-                student,
-                average_grade,
-                ROW_NUMBER() OVER (
-                    PARTITION BY subject
-                    ORDER BY average_grade DESC
-                ) AS position
-            FROM student_subject_averages
-        )
-        SELECT
-            subject,
-            student,
-            ROUND(average_grade, 2) AS average_grade
-        FROM ranked_students
-        WHERE position = 1
-        ORDER BY subject;
-    """)
-
+    cur.execute(GET_TOP_STUDENTS_BY_SUBJECT)
     students = cur.fetchall()
 
     cur.close()
@@ -335,27 +255,16 @@ def get_top_students_by_subject():
 
     return students
 
+
 @app.get(
     "/analytics/student-performance",
     response_model=list[StudentPerformance]
 )
 def get_student_performance():
     conn = get_connection()
-    cur = conn.cursor(row_factory=psycopg.rows.dict_row)
+    cur = get_cursor(conn)
 
-    cur.execute("""
-        SELECT
-            students.name,
-            ROUND(AVG(grades.grade), 2) AS average_grade,
-            COUNT(grades.id) AS total_exams,
-            COUNT(*) FILTER (WHERE grades.grade < 5) AS failed_exams
-        FROM students
-        JOIN grades
-            ON students.id = grades.student_id
-        GROUP BY students.id, students.name
-        ORDER BY average_grade DESC;
-    """)
-
+    cur.execute(GET_STUDENT_PERFORMANCE)
     students = cur.fetchall()
 
     cur.close()
